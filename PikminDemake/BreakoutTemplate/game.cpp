@@ -10,9 +10,9 @@
 
 #include "game.h"
 #include "GameLevel.h"
-#include "resourcemanager.h"
+#include "ResourceManager.h"
 #include "sprite_renderer.h"
-#include "gameobject.h"
+#include "GameObject.h"
 #include "ballobject.h"
 
 #include <algorithm>
@@ -160,15 +160,7 @@ void Game::Init()
     // load levels - designed by Inys Maness using the existing brick 
     // system, now including a space at the top for the spaceship, 
     // and colored bricks for game obstacles.
-    
-    GameLevel one; one.Load("../levels/one.lvl", this->Width, this->Height / 2);
-    GameLevel two; two.Load("../levels/two.lvl", this->Width, this->Height / 2);
-    GameLevel three; three.Load("../levels/three.lvl", this->Width, this->Height / 2);
-    GameLevel four; four.Load("../levels/four.lvl", this->Width, this->Height / 2);
-    this->Levels.push_back(one);
-    this->Levels.push_back(two);
-    this->Levels.push_back(three);
-    this->Levels.push_back(four);
+    LoadLevels();
     this->Level = 0;
 
     // configure game objects - The player, now an astronaut representing olimar from the modern Pikmin games; 
@@ -185,17 +177,7 @@ void Game::Init()
     //Creating the Pikmin instances, by rendering sprites that 
     // are colamped to the player. Added by Inys Maness.
 
-    this->IconObjects.clear();
-    Texture2D IconTexture = ResourceManager::GetTexture("face");
-    glm::vec2 IconSize(48.0f, 48.0f);
-    float Padding = 12.0f;
-    int IconCount = 3;
-    this->IconObjects.reserve(IconCount);
-    for (int i = 0; i < IconCount; i++)
-    {
-        glm::vec2 pos(0.0f, 0.0f);
-        this->IconObjects.emplace_back(pos, IconSize, IconTexture);
-    }
+    ResetIcons();
 }
 
 //The game update function, which checks for various things 
@@ -344,13 +326,13 @@ void Game::Render()
         Renderer->DrawSprite(ResourceManager::GetTexture("Quit"), glm::vec2(550.0f, 500.0f), glm::vec2(300.0f, 200.0f), 0.0f);
         if (this->Keys[GLFW_KEY_E])
         {
+            const unsigned int currentLevel = this->Level;
             this->State = GAME_ACTIVE;
-
-            Game::Init();
-
-
+            LoadLevels();
+            this->Level = currentLevel;
+            ResetPlayer();
+            ResetIcons();
             return;
-
         }
         if (this->Keys[GLFW_KEY_Q])
         {
@@ -378,12 +360,11 @@ void Game::Render()
         if (this->Keys[GLFW_KEY_E])
         {
             this->State = GAME_ACTIVE;
-
-            Game::Init();
-
-
+            this->Level = 0;
+            LoadLevels();
+            ResetPlayer();
+            ResetIcons();
             return;
-
         }
         if (this->Keys[GLFW_KEY_Q])
         {
@@ -412,6 +393,22 @@ void Game::ResetLevel()
         this->Levels[3].Load("../levels/four.lvl", this->Width, this->Height / 2);
 }
 
+void Game::LoadLevels()
+{
+    this->Levels.clear();
+    this->Levels.reserve(4);
+
+    GameLevel one; one.Load("../levels/one.lvl", this->Width, this->Height / 2);
+    GameLevel two; two.Load("../levels/two.lvl", this->Width, this->Height / 2);
+    GameLevel three; three.Load("../levels/three.lvl", this->Width, this->Height / 2);
+    GameLevel four; four.Load("../levels/four.lvl", this->Width, this->Height / 2);
+
+    this->Levels.push_back(one);
+    this->Levels.push_back(two);
+    this->Levels.push_back(three);
+    this->Levels.push_back(four);
+}
+
 
 // The player reset function, loading each level again when needed. From the original tutorial. 
 
@@ -421,6 +418,21 @@ void Game::ResetPlayer()
     Player->Size = PLAYER_SIZE;
     Player->Position = glm::vec2(this->Width / 2.0f - PLAYER_SIZE.x / 2.0f, this->Height - PLAYER_SIZE.y);
     Ball->Reset(Player->Position + glm::vec2(PLAYER_SIZE.x / 2.0f - BALL_RADIUS, -(BALL_RADIUS * 2.0f)), INITIAL_BALL_VELOCITY);
+}
+
+void Game::ResetIcons()
+{
+    this->IconObjects.clear();
+
+    Texture2D iconTexture = ResourceManager::GetTexture("face");
+    glm::vec2 iconSize(48.0f, 48.0f);
+    constexpr int kIconCount = 3;
+
+    this->IconObjects.reserve(kIconCount);
+    for (int i = 0; i < kIconCount; ++i)
+    {
+        this->IconObjects.emplace_back(glm::vec2(0.0f, 0.0f), iconSize, iconTexture);
+    }
 }
 
 // The collision detection system. modified from the original 
