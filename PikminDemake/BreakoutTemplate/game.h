@@ -9,13 +9,13 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include <glad/glad.h>
+#include "platform_gl.h"
 #ifndef GLFW_INCLUDE_NONE
 #define GLFW_INCLUDE_NONE
 #endif
 #include <GLFW/glfw3.h>
 
-#include "gamelevel.h"
+#include "GameLevel.h"
 
 // Represents the current state of the game - 
 // Inys Maness added Game Lose, to increase the variations of states available within the game.
@@ -78,6 +78,10 @@ public:
     // reset
     void ResetLevel();
     void ResetPlayer();
+
+private:
+    void LoadLevels();
+    void ResetIcons();
 };
 
 #endif
